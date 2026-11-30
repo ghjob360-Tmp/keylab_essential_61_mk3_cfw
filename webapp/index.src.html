@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyLab mk3 KLX</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #16181d; --muted: #5d6573; --line: #dde1e7;
+  --accent: #1f6feb; --accent-ink: #ffffff; --ok: #1a7f37; --warn: #9a6700; --bad: #cf222e;
+  --chip: #eef1f5; --code: #f0f2f5; --focus: #1f6feb55;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115; --panel: #171a21; --ink: #e6e8ec; --muted: #9aa3b2; --line: #2a2f3a;
+    --accent: #4c8dff; --accent-ink: #0b0d12; --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+    --chip: #222734; --code: #11141a; --focus: #4c8dff55;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --panel: #171a21; --ink: #e6e8ec; --muted: #9aa3b2; --line: #2a2f3a;
+  --accent: #4c8dff; --accent-ink: #0b0d12; --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+  --chip: #222734; --code: #11141a; --focus: #4c8dff55;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+.bar { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.bar h1 { font-size: 17px; margin: 0 8px 0 0; letter-spacing: .2px; }
+.bar .grow { flex: 1; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav button { background: none; border: 0; color: var(--muted); padding: 6px 10px; border-radius: 6px; font: inherit; cursor: pointer; }
+nav button.on { background: var(--chip); color: var(--ink); font-weight: 600; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+section.page { display: none; } section.page.on { display: block; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.card h2 { font-size: 16px; margin: 0 0 10px; }
+.card p { margin: 6px 0; }
+.muted { color: var(--muted); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+button.btn { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+  padding: 7px 12px; border-radius: 7px; cursor: pointer; }
+button.btn:hover { border-color: var(--accent); }
+button.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button.btn.danger { color: var(--bad); }
+button.btn:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+input, select { max-width: 100%; min-width: 0; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; }
+input[type=number] { width: 72px; }
+input.hex { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; width: 100%; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; background: var(--chip); font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+.rules { display: grid; gap: 10px; }
+.rule { border: 1px solid var(--line); border-radius: 9px; padding: 12px; background: var(--panel); }
+.rule.off { opacity: .6; }
+.rule .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rule .head input.name { flex: 1; min-width: 160px; font-weight: 600; }
+.rule .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 10px 16px; margin-top: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field > span { font-size: 12px; color: var(--muted); }
+.field .row { gap: 6px; }
+.desc { font-size: 13px; color: var(--muted); margin-top: 8px; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.err { color: var(--bad); font-size: 13px; }
+.log { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; background: var(--code); border-radius: 8px;
+  padding: 8px; height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 14px; }
+.kv b { font-weight: 500; color: var(--muted); }
+code, .mono { font-family: ui-monospace, Menlo, Consolas, monospace; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+ol, ul { padding-left: 20px; } li { margin: 4px 0; }
+.warnbox { border-left: 3px solid var(--warn); padding: 8px 12px; background: var(--chip); border-radius: 6px; margin: 10px 0; }
+#toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+  padding: 9px 14px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: calc(100% - 32px); }
+#toast.on { opacity: .95; }
+table.ref { border-collapse: collapse; font-size: 14px; }
+table.ref td, table.ref th { border-bottom: 1px solid var(--line); padding: 4px 10px; text-align: left; }
+@media (max-width: 600px) { .bar h1 { width: 100%; } input[type=number] { width: 64px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>KeyLab Essential mk3 · KLX</h1>
+    <nav id="nav">
+      <button data-p="rules" class="on">規則</button>
+      <button data-p="device">裝置</button>
+      <button data-p="monitor">監看</button>
+      <button data-p="firmware">韌體</button>
+      <button data-p="help">說明</button>
+    </nav>
+    <span class="grow"></span>
+    <span class="pill"><span class="dot" id="connDot"></span><span id="connText">未連線</span></span>
+    <button class="btn primary" id="btnConnect">連線</button>
+  </div>
+</header>
+
+<main>
+<!-- ================================================================ RULES -->
+<section class="page on" id="p-rules">
+  <div class="card">
+    <h2>轉換規則</h2>
+    <p class="muted">鍵盤每送出一則 MIDI 訊息，韌體就由上往下比對規則；比對成功就送出你指定的位元組（可以是 MMC、任何 SysEx 或一般 MIDI）。規則改完要按「寫入並套用」才會生效，按「儲存到鍵盤」才會在斷電後保留。</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="btnAdd">＋ 新增規則</button>
+      <select id="presetSel">
+        <option value="">加入範本…</option>
+        <option value="seqtrak_mmc">SEQTRAK：DAW 模式運送鍵 → MMC</option>
+        <option value="seqtrak_rt">SEQTRAK：DAW 模式運送鍵 → MIDI Start/Stop</option>
+        <option value="cc_sysex">範例：推桿 CC → 自訂 SysEx（帶入數值）</option>
+      </select>
+      <span class="grow"></span>
+      <button class="btn" id="btnRead">從鍵盤讀取</button>
+      <button class="btn primary" id="btnApply">寫入並套用</button>
+      <button class="btn" id="btnSave">儲存到鍵盤</button>
+    </div>
+    <div id="ruleCount" class="muted" style="margin-top:8px"></div>
+  </div>
+  <div class="rules" id="rules"></div>
+</section>
+
+<!-- =============================================================== DEVICE -->
+<section class="page" id="p-device">
+  <div class="card">
+    <h2>裝置狀態</h2>
+    <div class="kv" id="devInfo"><b>狀態</b><span>尚未連線</span></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="btnHello">重新整理</button>
+      <button class="btn" id="btnBypass">暫停所有規則</button>
+      <button class="btn danger" id="btnFactory">清除全部規則（回到原廠行為）</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>MIDI 連接埠</h2>
+    <p class="muted">通常會自動偵測。如果你的系統顯示的名稱不同（例如 Windows 的 <span class="mono">MIDIIN2 (...)</span>），請手動指定。</p>
+    <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px">
+      <label class="field"><span>設定用輸出埠（鍵盤的「MIDI」埠）</span><select id="selOut"></select></label>
+      <label class="field"><span>設定用輸入埠（鍵盤的「MIDI」埠）</span><select id="selIn"></select></label>
+    </div>
+    <p class="muted" style="margin-top:10px">「學習」和「監看」會同時聽所有名稱含 KL Essential / KeyLab 的輸入埠。</p>
+  </div>
+  <div class="card">
+    <h2>直接送出測試</h2>
+    <p class="muted">讓鍵盤立刻送出這串位元組，不用按任何按鈕。可以拿來確認 SEQTRAK 對 MMC 有沒有反應。</p>
+    <div class="row">
+      <input class="hex" id="testBytes" value="F0 7F 7F 06 02 F7" style="flex:1;min-width:220px">
+      <label><input type="checkbox" id="tUsb" checked> USB MIDI</label>
+      <label><input type="checkbox" id="tDin" checked> DIN</label>
+      <button class="btn" id="btnTest">送出</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== MONITOR -->
+<section class="page" id="p-monitor">
+  <div class="card">
+    <h2>監看鍵盤送出的 MIDI</h2>
+    <p class="muted">按鍵盤上的按鈕、轉旋鈕，這裡會顯示收到的訊息和來源埠。寫規則前可以先在這裡確認按鈕實際送什麼。</p>
+    <div class="row" style="margin-bottom:8px">
+      <button class="btn" id="btnClear">清除</button>
+      <label><input type="checkbox" id="monSysex" checked> 顯示 SysEx</label>
+      <label><input type="checkbox" id="monClock"> 顯示 Clock / Active Sensing</label>
+    </div>
+    <div class="log" id="log"></div>
+  </div>
+</section>
+
+<!-- ============================================================= FIRMWARE -->
+<section class="page" id="p-firmware">
+  <div class="card">
+    <h2>產生 KLX 韌體</h2>
+    <p>從 Arturia 官網下載官方韌體 <b>1.2.1</b>（檔名 <span class="mono">Keylab_Essential_3__1_2_1.kle3</span>），在這裡選擇檔案，網頁會在你的瀏覽器裡把擴充程式合進去，產生新的 <span class="mono">.kle3</span>。檔案不會上傳到任何地方。</p>
+    <div class="row" style="margin:12px 0">
+      <input type="file" id="fwFile" accept=".kle3">
+      <button class="btn primary" id="btnBuild" disabled>產生韌體</button>
+    </div>
+    <div id="fwLog" class="log" style="height:auto;min-height:60px;max-height:260px"></div>
+  </div>
+  <div class="card">
+    <h2>刷入步驟</h2>
+    <ol>
+      <li>先用 Arturia MIDI Control Center 把你的使用者預設（User 1–6）匯出備份。</li>
+      <li>開啟 MIDI Control Center，選 KeyLab Essential mk3，在韌體更新的地方選「從檔案更新」，選剛產生的 <span class="mono">..._klx.kle3</span>。</li>
+      <li>更新完成、鍵盤重新開機後，回到這個網頁按「連線」。「裝置」頁會顯示 KLX 版本，就代表成功了。</li>
+    </ol>
+    <div class="warnbox">
+      <b>風險說明：</b>這是非官方修改，作者無法在實機上測試。開機程式（bootloader）本身不會被改動，所以就算新韌體有問題，理論上仍然可以用 MIDI Control Center 刷回官方 1.2.1。KLX 在還沒設定任何規則時，行為和原廠韌體相同。
+    </div>
+    <div class="kv" id="fwFacts"></div>
+  </div>
+</section>
+
+<!-- ================================================================= HELP -->
+<section class="page" id="p-help">
+  <div class="card">
+    <h2>運作方式</h2>
+    <p>KLX 是放在原廠韌體後方空白 flash 的一小段程式。它攔截韌體的 MIDI 輸出路由：鍵盤要送出的每一則訊息（琴鍵、打擊墊、旋鈕、推桿、DAW 模式的運送鍵）都會先經過你的規則。</p>
+    <ul>
+      <li><b>來源埠</b>：原本訊息要從哪個埠送出。DAW 模式下的 Play/Stop/Rec 等鍵會從 <span class="mono">MCU/HUI</span> 埠送出 MCU 音符。</li>
+      <li><b>輸出</b>：十六進位位元組，空白分隔。可以放好幾則訊息。可用的代換字：<span class="mono">v</span>（原訊息的值，例如 CC 值或力度）、<span class="mono">d1</span>（CC 編號或音高）、<span class="mono">ch</span>（頻道 0–15）、<span class="mono">st</span>（原本的狀態位元組）。</li>
+      <li><b>同時送出原訊息</b>：不勾選時，原訊息會被這條規則擋下（只限這個來源埠）。</li>
+      <li><b>到此為止</b>：比對成功後不再看後面的規則。</li>
+      <li>輸出留空、不勾「同時送出原訊息」＝單純擋掉這則訊息。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>常用位元組</h2>
+    <table class="ref">
+      <tr><th>動作</th><th>MMC（SysEx）</th><th>MIDI Realtime</th></tr>
+      <tr><td>Play</td><td class="mono">F0 7F 7F 06 02 F7</td><td class="mono">FA (Start)</td></tr>
+      <tr><td>Stop</td><td class="mono">F0 7F 7F 06 01 F7</td><td class="mono">FC (Stop)</td></tr>
+      <tr><td>Pause</td><td class="mono">F0 7F 7F 06 09 F7</td><td class="mono">FC，之後 FB (Continue)</td></tr>
+      <tr><td>Record</td><td class="mono">F0 7F 7F 06 06 F7</td><td>—</td></tr>
+      <tr><td>Rewind / FF</td><td class="mono">… 06 05 F7 / … 06 04 F7</td><td>—</td></tr>
+    </table>
+    <p class="muted">第 3 個位元組 <span class="mono">7F</span> 是 MMC 裝置 ID（7F = 全部裝置）。</p>
+  </div>
+  <div class="card">
+    <h2>DAW 模式運送鍵（MCU 協定）</h2>
+    <table class="ref">
+      <tr><th>按鈕</th><th>MCU 音符</th></tr>
+      <tr><td>Play</td><td class="mono">90 5E</td></tr><tr><td>Stop</td><td class="mono">90 5D</td></tr>
+      <tr><td>Record</td><td class="mono">90 5F</td></tr><tr><td>Rewind / Forward</td><td class="mono">90 5B / 90 5C</td></tr>
+      <tr><td>Loop</td><td class="mono">90 56</td></tr><tr><td>Metronome</td><td class="mono">90 59</td></tr>
+    </table>
+    <p class="muted">按下時值是 7F，放開時是 00。這張表是從韌體裡的對照表讀出來的；如果你的按鈕送出的值不同，請以「監看」頁或「學習」為準。鍵盤要切到 DAW 模式，DAW 協定選 MCU。</p>
+  </div>
+</section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+"use strict";
+/* ================================================================ constants */
+const KLX_BLOB_B64 = "/*KLX_BLOB*/";
+const KLX_SYMS = /*KLX_SYMS*/{};
+const STOCK_SHA256 = "/*STOCK_SHA256*/";
+const STOCK_LEN = 0x2F344, LOAD = 0x08007800, KLX_BASE = 0x08036C00, KLX_LIMIT = 0x0803C000;
+
+const SX = [0x7D, 0x4B, 0x4C];
+const C = { HELLO: 1, READ: 2, WRITE: 3, APPLY: 4, SAVE: 5, BYPASS: 6, TEST: 7, REVERT: 8 };
+const R = { HELLO: 0x41, READ: 0x42, WRITE: 0x43, APPLY: 0x44, SAVE: 0x45, BYPASS: 0x46, TEST: 0x47, REVERT: 0x48, ERROR: 0x7F };
+const PORT = { DIN: 1, USB: 2, MCU: 4, ALV: 8 };
+const PORT_NAME = { DIN: "DIN", USB: "USB MIDI", MCU: "MCU/HUI", ALV: "ALV" };
+const DM = { any: 0, nz: 1, zero: 2, eq: 3, range: 4 };
+const PH = { v: 0xF4, d1: 0xF5, ch: 0xF9, st: 0xFD };
+const PH_REV = Object.fromEntries(Object.entries(PH).map(([k, v]) => [v, k]));
+const TYPES = { note: [0x90, "Note On"], noteoff: [0x80, "Note Off"], cc: [0xB0, "Control Change"],
+  pc: [0xC0, "Program Change"], pb: [0xE0, "Pitch Bend"], poly: [0xA0, "Poly Aftertouch"],
+  chp: [0xD0, "Channel Pressure"], any: [0x80, "任何通道訊息"] };
+const MAX_RULES = 31, TPL_MAX = 52;
+const STATUS_TEXT = ["成功", "參數錯誤", "設定無效（校驗失敗）", "flash 忙碌中", "flash 寫入失敗"];
+
+/* ================================================================== state */
+let midi = null, outPort = null, inPort = null, waiters = [], bypass = false, devInfo = null;
+let rules = loadLocal();
+let learning = null;
+const $ = (s) => document.querySelector(s);
+
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
+function hex(b) { return b.toString(16).toUpperCase().padStart(2, "0"); }
+function hexs(a) { return Array.from(a, hex).join(" "); }
+
+/* =================================================================== rules */
+function newRule(o = {}) {
+  return Object.assign({ name: "", enabled: true, src: "MCU", type: "note", ch: 0, d1mode: "eq", d1: 0x5E, d1hi: 127,
+    d2mode: "nz", d2a: 0, d2b: 127, dst: { USB: true, DIN: true, MCU: false, ALV: false },
+    out: "F0 7F 7F 06 02 F7", pass: false, final: false }, o);
+}
+
+function parseTpl(s) {
+  const toks = s.trim().split(/[\s,]+/).filter(Boolean);
+  const out = [];
+  for (const t of toks) {
+    const k = t.replace(/[{}]/g, "").toLowerCase();
+    if (k in PH) { out.push(PH[k]); continue; }
+    if (!/^(0x)?[0-9a-f]{1,2}$/i.test(t)) throw new Error(`看不懂「${t}」`);
+    out.push(parseInt(t.replace(/^0x/i, ""), 16));
+  }
+  if (out.length > TPL_MAX) throw new Error(`最多 ${TPL_MAX} 個位元組`);
+  // validate structure
+  for (let i = 0; i < out.length; i++) {
+    const b = out[i];
+    if (b === 0xF0) {
+      let j = i + 1;
+      while (j < out.length && out[j] !== 0xF7) {
+        if (out[j] >= 0x80 && !(out[j] in PH_REV)) throw new Error("SysEx 裡面的資料位元組必須小於 80");
+        j++;
+      }
+      if (j >= out.length) throw new Error("SysEx 要用 F7 結尾");
+      i = j;
+    } else if (b >= 0x80 && b < 0xF0) {
+      const n = (b & 0xE0) === 0xC0 ? 1 : 2;
+      if (i + n >= out.length) throw new Error(`${hex(b)} 後面需要 ${n} 個資料位元組`);
+      i += n;
+    } else if (b in PH_REV && b !== PH.st) {
+      throw new Error("代換字 v/d1/ch 只能放在狀態位元組之後");
+    }
+  }
+  return out;
+}
+function tplText(bytes) { return Array.from(bytes, (b) => (b in PH_REV ? PH_REV[b] : hex(b))).join(" "); }
+
+function ruleToBytes(r) {
+  const b = new Uint8Array(64);
+  let [st] = TYPES[r.type];
+  let mask = 0xF0;
+  if (r.type === "any") { st = 0x80; mask = 0x80; }
+  else if (r.ch > 0) { st |= (r.ch - 1); mask = 0xFF; }
+  const tpl = parseTpl(r.out);
+  b[0] = (r.enabled ? 1 : 0) | (r.pass ? 2 : 0) | (r.final ? 4 : 0);
+  b[1] = PORT[r.src];
+  b[2] = st; b[3] = mask;
+  b[4] = r.d1 & 0x7F; b[5] = DM[r.d1mode]; b[6] = r.d1hi & 0x7F;
+  b[7] = DM[r.d2mode]; b[8] = r.d2a & 0x7F; b[9] = r.d2b & 0x7F;
+  b[10] = Object.entries(r.dst).reduce((m, [k, on]) => m | (on ? PORT[k] : 0), 0);
+  b[11] = tpl.length; b.set(tpl, 12);
+  return b;
+}
+function bytesToRule(b) {
+  const inv = (obj, v) => Object.keys(obj).find((k) => obj[k] === v);
+  let type = "any", ch = 0;
+  if (b[3] !== 0x80) {
+    type = Object.keys(TYPES).find((k) => k !== "any" && TYPES[k][0] === (b[2] & 0xF0)) || "any";
+    ch = b[3] === 0xFF ? (b[2] & 15) + 1 : 0;
+  }
+  const dst = {}; for (const k in PORT) dst[k] = !!(b[10] & PORT[k]);
+  return newRule({ enabled: !!(b[0] & 1), pass: !!(b[0] & 2), final: !!(b[0] & 4), src: inv(PORT, b[1]) || "USB",
+    type, ch, d1: b[4], d1mode: inv(DM, b[5]) || "any", d1hi: b[6], d2mode: inv(DM, b[7]) || "any", d2a: b[8], d2b: b[9],
+    dst, out: tplText(b.slice(12, 12 + Math.min(b[11], TPL_MAX))) });
+}
+function buildConfig() {
+  const enabled = rules;
+  if (enabled.length > MAX_RULES) throw new Error(`最多 ${MAX_RULES} 條規則`);
+  const cfg = new Uint8Array(2048);
+  const dv = new DataView(cfg.buffer);
+  dv.setUint32(0, 0x31584C4B, true); cfg[4] = 1; cfg[5] = enabled.length; cfg[6] = 1;
+  enabled.forEach((r, i) => {
+    try { cfg.set(ruleToBytes(r), 16 + 64 * i); }
+    catch (e) { throw new Error(`規則 ${i + 1}「${r.name || "未命名"}」：${e.message}`); }
+  });
+  let s = 0; for (let i = 0; i < 2048; i++) if (i !== 14 && i !== 15) s += cfg[i];
+  dv.setUint16(14, s & 0xFFFF, true);
+  return cfg;
+}
+function parseConfig(cfg) {
+  const dv = new DataView(cfg.buffer, cfg.byteOffset);
+  if (dv.getUint32(0, true) !== 0x31584C4B) throw new Error("設定標頭錯誤");
+  const n = cfg[5], out = [];
+  for (let i = 0; i < n; i++) out.push(bytesToRule(cfg.slice(16 + 64 * i, 16 + 64 * (i + 1))));
+  return out;
+}
+
+function noteName(n) { return ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][n % 12] + (Math.floor(n / 12) - 1); }
+function describe(r) {
+  let t;
+  try {
+    const typ = TYPES[r.type][1] + (r.type !== "any" ? (r.ch ? ` ch${r.ch}` : " 任何頻道") : "");
+    const d1 = r.d1mode === "eq" ? ` #${r.d1}${["note", "noteoff", "poly"].includes(r.type) ? ` (${noteName(r.d1)})` : ""}`
+      : r.d1mode === "range" ? ` #${r.d1}–${r.d1hi}` : "";
+    const d2 = { any: "", nz: "，值>0（按下）", zero: "，值=0（放開）", eq: `，值=${r.d2a}`, range: `，值 ${r.d2a}–${r.d2b}` }[r.d2mode];
+    const dst = Object.keys(r.dst).filter((k) => r.dst[k]).map((k) => PORT_NAME[k]).join("+") || "（不送）";
+    const out = r.out.trim() ? r.out.trim().toUpperCase() : "（無）";
+    t = `${PORT_NAME[r.src]} · ${typ}${d1}${d2} → ${dst}: ${out}${r.pass ? "，並送出原訊息" : "，擋下原訊息"}`;
+  } catch (e) { t = ""; }
+  return t;
+}
+
+function saveLocal() { try { localStorage.setItem("klx.rules", JSON.stringify(rules)); } catch (e) {} }
+function loadLocal() { try { const v = JSON.parse(localStorage.getItem("klx.rules")); if (Array.isArray(v)) return v.map((r) => newRule(r)); } catch (e) {} return []; }
+
+/* ================================================================= render */
+function opt(v, label, cur) { return `<option value="${v}"${String(v) === String(cur) ? " selected" : ""}>${label}</option>`; }
+function renderRules() {
+  const box = $("#rules");
+  box.innerHTML = "";
+  $("#ruleCount").textContent = `${rules.length} / ${MAX_RULES} 條規則` + (rules.length > MAX_RULES ? "（超過上限）" : "");
+  rules.forEach((r, i) => {
+    const el = document.createElement("div");
+    el.className = "rule" + (r.enabled ? "" : " off");
+    let err = ""; try { parseTpl(r.out); } catch (e) { err = e.message; }
+    el.innerHTML = `
+      <div class="head">
+        <label title="啟用"><input type="checkbox" data-k="enabled" ${r.enabled ? "checked" : ""}></label>
+        <input class="name" data-k="name" value="${escapeHtml(r.name)}" placeholder="規則 ${i + 1}（名稱只存在瀏覽器）">
+        <button class="btn" data-a="learn">${learning === r ? "等待訊息…（再按取消）" : "學習"}</button>
+        <button class="btn" data-a="test" title="讓鍵盤立刻送出這條規則的輸出">試送</button>
+        <button class="btn" data-a="up" title="上移" aria-label="上移">↑</button>
+        <button class="btn" data-a="down" title="下移" aria-label="下移">↓</button>
+        <button class="btn danger" data-a="del" aria-label="刪除">刪除</button>
+      </div>
+      <div class="grid">
+        <label class="field"><span>來源埠</span><select data-k="src">
+          ${Object.keys(PORT).map((k) => opt(k, PORT_NAME[k], r.src)).join("")}</select></label>
+        <div class="field"><span>訊息類型 / 頻道</span><div class="row">
+          <select data-k="type">${Object.keys(TYPES).map((k) => opt(k, TYPES[k][1], r.type)).join("")}</select>
+          <select data-k="ch" ${r.type === "any" ? "disabled" : ""}>${opt(0, "任何頻道", r.ch)}${Array.from({ length: 16 }, (_, c) => opt(c + 1, "ch " + (c + 1), r.ch)).join("")}</select>
+        </div></div>
+        <div class="field"><span>Data 1（音高 / CC 編號）</span><div class="row">
+          <select data-k="d1mode">${opt("any", "任何", r.d1mode)}${opt("eq", "等於", r.d1mode)}${opt("range", "範圍", r.d1mode)}</select>
+          ${r.d1mode !== "any" ? `<input type="number" min="0" max="127" data-k="d1" value="${r.d1}">` : ""}
+          ${r.d1mode === "range" ? `– <input type="number" min="0" max="127" data-k="d1hi" value="${r.d1hi}">` : ""}
+        </div></div>
+        <div class="field"><span>Data 2（值 / 力度）</span><div class="row">
+          <select data-k="d2mode">${opt("any", "任何", r.d2mode)}${opt("nz", "大於 0（按下）", r.d2mode)}${opt("zero", "等於 0（放開）", r.d2mode)}${opt("eq", "等於", r.d2mode)}${opt("range", "範圍", r.d2mode)}</select>
+          ${["eq", "range"].includes(r.d2mode) ? `<input type="number" min="0" max="127" data-k="d2a" value="${r.d2a}">` : ""}
+          ${r.d2mode === "range" ? `– <input type="number" min="0" max="127" data-k="d2b" value="${r.d2b}">` : ""}
+        </div></div>
+        <label class="field" style="grid-column:1/-1"><span>輸出位元組（十六進位；代換字 v、d1、ch、st）</span>
+          <input class="hex" data-k="out" value="${escapeHtml(r.out)}" placeholder="例如 F0 7F 7F 06 02 F7"></label>
+        <div class="field"><span>送到</span><div class="row">
+          ${Object.keys(PORT).map((k) => `<label><input type="checkbox" data-dst="${k}" ${r.dst[k] ? "checked" : ""}> ${PORT_NAME[k]}</label>`).join("")}
+        </div></div>
+        <div class="field"><span>選項</span><div class="row">
+          <label><input type="checkbox" data-k="pass" ${r.pass ? "checked" : ""}> 同時送出原訊息</label>
+          <label><input type="checkbox" data-k="final" ${r.final ? "checked" : ""}> 到此為止</label>
+        </div></div>
+      </div>
+      ${err ? `<div class="err">輸出格式：${escapeHtml(err)}</div>` : ""}
+      <div class="desc">${escapeHtml(describe(r))}</div>`;
+    el.addEventListener("change", (ev) => onRuleEdit(r, ev.target));
+    el.addEventListener("click", (ev) => { const a = ev.target.closest("[data-a]"); if (a) onRuleAction(i, a.dataset.a); });
+    box.appendChild(el);
+  });
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function onRuleEdit(r, t) {
+  if (t.dataset.dst) r.dst[t.dataset.dst] = t.checked;
+  else if (t.dataset.k) {
+    const k = t.dataset.k;
+    if (t.type === "checkbox") r[k] = t.checked;
+    else if (t.type === "number") r[k] = Math.max(0, Math.min(127, parseInt(t.value || "0", 10)));
+    else if (k === "ch") r[k] = parseInt(t.value, 10);
+    else r[k] = t.value;
+  }
+  saveLocal(); renderRules();
+}
+function onRuleAction(i, a) {
+  const r = rules[i];
+  if (a === "del") rules.splice(i, 1);
+  else if (a === "up" && i > 0) [rules[i - 1], rules[i]] = [rules[i], rules[i - 1]];
+  else if (a === "down" && i < rules.length - 1) [rules[i + 1], rules[i]] = [rules[i], rules[i + 1]];
+  else if (a === "learn") { learning = learning === r ? null : r; if (learning) toast("請在鍵盤上按下按鈕或轉動控制器"); }
+  else if (a === "test") return testRule(r);
+  saveLocal(); renderRules();
+}
+
+/* ================================================================ presets */
+const MMC = (c) => `F0 7F 7F 06 ${c} F7`;
+function presetRules(kind) {
+  const btn = (name, note, out, dst = { USB: true, DIN: true, MCU: false, ALV: false }) => [
+    newRule({ name, src: "MCU", type: "note", ch: 1, d1mode: "eq", d1: note, d2mode: "nz", out, dst, final: true }),
+    newRule({ name: name + "（放開：擋下）", src: "MCU", type: "note", ch: 1, d1mode: "eq", d1: note, d2mode: "zero", out: "", dst: { USB: false, DIN: false, MCU: false, ALV: false }, final: true }),
+  ];
+  if (kind === "seqtrak_mmc") return [
+    ...btn("Play → MMC Play", 0x5E, MMC("02")), ...btn("Stop → MMC Stop", 0x5D, MMC("01")),
+    ...btn("Record → MMC Record", 0x5F, MMC("06")), ...btn("Loop → MMC Pause", 0x56, MMC("09")),
+    ...btn("Rewind → MMC Rewind", 0x5B, MMC("05")), ...btn("Forward → MMC Fast Forward", 0x5C, MMC("04")) ];
+  if (kind === "seqtrak_rt") return [
+    ...btn("Play → Start", 0x5E, "FA"), ...btn("Stop → Stop", 0x5D, "FC"), ...btn("Loop → Continue", 0x56, "FB") ];
+  if (kind === "cc_sysex") return [ newRule({ name: "推桿 1 → SysEx（範例）", src: "USB", type: "cc", ch: 0, d1mode: "eq", d1: 73,
+    d2mode: "any", out: "F0 43 10 4C ch v F7", dst: { USB: true, DIN: false, MCU: false, ALV: false }, pass: true }) ];
+  return [];
+}
+
+/* ==================================================================== MIDI */
+function klxPorts(map) { return Array.from(map.values()).filter((p) => /KL ?Essential|KeyLab/i.test(p.name || "")); }
+function portRole(name) { return /MCU|HUI/i.test(name) ? "MCU" : /ALV/i.test(name) ? "ALV" : /DIN/i.test(name) ? "DIN" : "USB"; }
+async function connect() {
+  if (!navigator.requestMIDIAccess) { toast("這個瀏覽器不支援 WebMIDI，請用 Chrome 或 Edge"); return; }
+  try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
+  catch (e) { toast("沒有取得 MIDI（含 SysEx）權限"); return; }
+  midi.onstatechange = () => refreshPorts();
+  refreshPorts();
+  await hello().catch(() => {});
+}
+function refreshPorts() {
+  if (!midi) return;
+  const outs = Array.from(midi.outputs.values()), ins = Array.from(midi.inputs.values());
+  const pick = (list, prev) => (prev && list.find((p) => p.id === prev.id)) || klxPorts(new Map(list.map((p) => [p.id, p]))).find((p) => portRole(p.name) === "USB") || null;
+  outPort = pick(outs, outPort); inPort = pick(ins, inPort);
+  const fill = (sel, list, cur) => { sel.innerHTML = `<option value="">（未選擇）</option>` + list.map((p) => opt(p.id, escapeHtml(p.name), cur ? cur.id : "")).join(""); };
+  fill($("#selOut"), outs, outPort); fill($("#selIn"), ins, inPort);
+  for (const p of ins) p.onmidimessage = (ev) => onMidi(p, ev.data);
+  setConn();
+}
+function setConn(text) {
+  const dot = $("#connDot");
+  if (!midi || !outPort) { dot.className = "dot bad"; $("#connText").textContent = midi ? "找不到鍵盤" : "未連線"; return; }
+  if (devInfo) { dot.className = "dot ok"; $("#connText").textContent = text || `KLX ${devInfo.ver}`; }
+  else { dot.className = "dot warn"; $("#connText").textContent = text || "鍵盤沒有回應 KLX（是原廠韌體？）"; }
+}
+function send(bytes) { if (!outPort) throw new Error("沒有輸出埠"); outPort.send(bytes); }
+function cmd(c, payload = []) { send([0xF0, ...SX, c, ...payload, 0xF7]); }
+function waitFor(r, pred = () => true, ms = 1500) {
+  return new Promise((res, rej) => {
+    const w = { r, pred, res, t: setTimeout(() => { waiters = waiters.filter((x) => x !== w); rej(new Error("鍵盤沒有回應")); }, ms) };
+    waiters.push(w);
+  });
+}
+async function request(c, payload, r, pred, ms) { const p = waitFor(r, pred, ms); cmd(c, payload); return p; }
+
+function onMidi(port, data) {
+  if (data[0] === 0xF0 && data[1] === SX[0] && data[2] === SX[1] && data[3] === SX[2]) {
+    const r = data[4], body = data.slice(5, data.length - 1);
+    for (const w of waiters) if ((w.r === r || r === R.ERROR) && w.pred(body)) {
+      clearTimeout(w.t); waiters = waiters.filter((x) => x !== w);
+      if (r === R.ERROR) w.res({ error: true, body }); else w.res(body);
+      break;
+    }
+    return;
+  }
+  logMsg(port, data);
+  if (learning && data[0] >= 0x80 && data[0] < 0xF0) {
+    const r = learning, st = data[0] & 0xF0;
+    r.src = portRole(port.name);
+    r.type = Object.keys(TYPES).find((k) => k !== "any" && TYPES[k][0] === st) || "any";
+    r.ch = (data[0] & 15) + 1;
+    if (["note", "noteoff", "cc", "poly", "pc"].includes(r.type)) { r.d1mode = "eq"; r.d1 = data[1]; } else r.d1mode = "any";
+    r.d2mode = (r.type === "note" || r.type === "cc") ? "nz" : "any";
+    if (!r.name) r.name = `${PORT_NAME[r.src]} ${hexs(data)}`;
+    learning = null; saveLocal(); renderRules();
+    toast(`學到了：${PORT_NAME[r.src]} ${hexs(data)}`);
+  }
+}
+
+async function hello() {
+  const b = await request(C.HELLO, [], R.HELLO);
+  devInfo = { ver: `${b[0]}.${b[1]}.${b[2]}`, maxRules: b[3], ruleSize: b[4], cfgSize: (b[5] << 7) | b[6],
+    enabled: !!(b[7] & 1), nrules: b[8], bypass: !!b[9], matches: (b[10] << 14) | (b[11] << 7) | b[12], flashValid: !!b[13] };
+  bypass = devInfo.bypass;
+  renderDev(); setConn();
+  return devInfo;
+}
+function renderDev() {
+  const d = devInfo;
+  $("#devInfo").innerHTML = d ? `
+    <b>KLX 版本</b><span>${d.ver}</span>
+    <b>目前生效的規則</b><span>${d.nrules} 條（上限 ${d.maxRules}）</span>
+    <b>已存入 flash</b><span>${d.flashValid ? "有" : "沒有（重開機後規則會消失）"}</span>
+    <b>規則狀態</b><span>${d.bypass ? "已暫停" : "運作中"}</span>
+    <b>比對成功次數</b><span>${d.matches}</span>
+    <b>輸出埠</b><span>${outPort ? escapeHtml(outPort.name) : "—"}</span>` : `<b>狀態</b><span>尚未連線</span>`;
+  $("#btnBypass").textContent = bypass ? "恢復規則" : "暫停所有規則";
+}
+function nib(bytes) { const o = []; for (const b of bytes) o.push(b >> 4, b & 15); return o; }
+function unnib(a) { const o = new Uint8Array(a.length >> 1); for (let i = 0; i < o.length; i++) o[i] = (a[2 * i] << 4) | a[2 * i + 1]; return o; }
+
+async function upload(cfg) {
+  for (let i = 0; i < 32; i++) {
+    const b = await request(C.WRITE, [i, ...nib(cfg.slice(i * 64, i * 64 + 64))], R.WRITE, (x) => x[0] === i);
+    if (b.error || b[1] !== 0) throw new Error(`第 ${i} 段寫入失敗`);
+  }
+  const a = await request(C.APPLY, [], R.APPLY);
+  if (a.error || a[0] !== 0) throw new Error("套用失敗：" + (STATUS_TEXT[a[0]] || a[0]));
+}
+async function readDevice() {
+  const cfg = new Uint8Array(2048);
+  for (let i = 0; i < 32; i++) {
+    const b = await request(C.READ, [i], R.READ, (x) => x[0] === i);
+    if (b.error || b[1] !== 0) throw new Error(`第 ${i} 段讀取失敗`);
+    cfg.set(unnib(b.slice(2, 130)), i * 64);
+  }
+  return parseConfig(cfg);
+}
+async function saveFlash() {
+  const s = await request(C.SAVE, [], R.SAVE, undefined, 5000);
+  if (s.error || s[0] !== 0) throw new Error("儲存失敗：" + (STATUS_TEXT[s[0]] || s[0]));
+}
+async function testBytes(bytes, dst) {
+  const s = await request(C.TEST, [dst, ...nib(bytes)], R.TEST);
+  if (s.error || s[0] !== 0) throw new Error("試送失敗");
+}
+async function testRule(r) {
+  try {
+    const sample = { [PH.v]: 127, [PH.d1]: r.d1 & 127, [PH.ch]: r.ch ? r.ch - 1 : 0, [PH.st]: 0x90 };
+    const bytes = parseTpl(r.out).map((b) => (b in sample ? sample[b] : b));
+    const dst = Object.entries(r.dst).reduce((m, [k, on]) => m | (on ? PORT[k] : 0), 0);
+    await testBytes(bytes, dst); toast("已送出：" + hexs(bytes));
+  } catch (e) { toast(e.message); }
+}
+
+/* =============================================================== monitor */
+const logLines = [];
+function logMsg(port, d) {
+  if (d[0] === 0xF0 && !$("#monSysex").checked) return;
+  if ((d[0] === 0xF8 || d[0] === 0xFE) && !$("#monClock").checked) return;
+  const st = d[0] & 0xF0;
+  const kind = d[0] >= 0xF0 ? "" : ({ 0x80: "Note Off", 0x90: "Note On", 0xA0: "Poly AT", 0xB0: "CC", 0xC0: "Program", 0xD0: "Ch Press", 0xE0: "Pitch Bend" }[st] + ` ch${(d[0] & 15) + 1}`);
+  const t = new Date().toLocaleTimeString();
+  logLines.push(`${t}  [${PORT_NAME[portRole(port.name)]}]  ${hexs(d)}  ${kind}`);
+  if (logLines.length > 400) logLines.shift();
+  const el = $("#log"); el.textContent = logLines.join("\n"); el.scrollTop = el.scrollHeight;
+}
+
+/* ============================================================ firmware */
+function b64ToBytes(s) { const bin = atob(s); const o = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i); return o; }
+function bl(src, dst) {
+  const off = dst - (src + 4);
+  const s = (off >> 24) & 1, i1 = (off >> 23) & 1, i2 = (off >> 22) & 1;
+  const j1 = (~i1 ^ s) & 1, j2 = (~i2 ^ s) & 1;
+  const hw1 = 0xF000 | (s << 10) | ((off >> 12) & 0x3FF), hw2 = 0xD000 | (j1 << 13) | (j2 << 11) | ((off >> 1) & 0x7FF);
+  return [hw1 & 255, hw1 >> 8, hw2 & 255, hw2 >> 8];
+}
+function patchPayload(payload) {
+  const size = KLX_BASE - LOAD;
+  const blob = b64ToBytes(KLX_BLOB_B64);
+  let total = size + blob.length; total += (8 - total % 8) % 8;
+  if (LOAD + total > KLX_LIMIT) throw new Error("擴充程式太大");
+  const p = new Uint8Array(total).fill(0xFF);
+  p.set(payload, 0);
+  const dv = new DataView(p.buffer);
+  const T = (n) => (KLX_SYMS[n] | 1) >>> 0;
+  const w32 = (a, oldv, newv) => {
+    const cur = dv.getUint32(a - LOAD, true) >>> 0;
+    if (cur !== oldv) throw new Error(`位址 ${a.toString(16)} 的內容不符（${cur.toString(16)}），不是官方 1.2.1？`);
+    dv.setUint32(a - LOAD, newv >>> 0, true);
+  };
+  const wbl = (a, oldT, newT) => {
+    const exp = bl(a, oldT);
+    for (let k = 0; k < 4; k++) if (p[a - LOAD + k] !== exp[k]) throw new Error(`位址 ${a.toString(16)} 的 BL 指令不符`);
+    p.set(bl(a, newT), a - LOAD);
+  };
+  w32(0x0800C25C, 0x0800BB89, T("klx_push_din"));
+  w32(0x0800C260, 0x0800B92D, T("klx_push_mcu"));
+  w32(0x0800C268, 0x0800B8E1, T("klx_push_usb"));
+  w32(0x080304EC, 0x0800BB1D, T("klx_stream_read"));
+  w32(0x080304F0, 0x0800BA0D, T("klx_stream_isempty"));
+  wbl(0x0800BEB4, 0x0800C3C8, KLX_SYMS.klx_usb_rx);
+  wbl(0x08008DEE, 0x0802EA74, KLX_SYMS.klx_init);
+  w32(0x0800859C, 0x00000400, 0x00004000);
+  p.set(blob, size);
+  return p;
+}
+function fixHeader(hdr, len) {
+  const h = new Uint8Array(hdr); const dv = new DataView(h.buffer);
+  if (dv.getUint32(6, true) !== STOCK_LEN) throw new Error("標頭長度不符");
+  dv.setUint32(6, len, true);
+  let s = 0; for (let i = 0; i < 63; i++) s += h[i];
+  h[63] = (256 - (s & 255)) & 255;
+  return h;
+}
+async function sha256hex(u8) { const d = await crypto.subtle.digest("SHA-256", u8); return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join(""); }
+function fwlog(s) { const el = $("#fwLog"); el.textContent += s + "\n"; el.scrollTop = el.scrollHeight; }
+async function buildFirmware(file) {
+  $("#fwLog").textContent = "";
+  if (typeof JSZip === "undefined") throw new Error("JSZip 沒有載入（需要網路連線）");
+  const zip = await JSZip.loadAsync(file);
+  const info = JSON.parse(await zip.file("info.json").async("string"));
+  fwlog(`官方韌體版本：${info.version_number}`);
+  if (info.version_number !== "1.2.1") throw new Error("只支援官方 1.2.1");
+  const out = new JSZip();
+  out.file("info.json", await zip.file("info.json").async("uint8array"), { date: zip.file("info.json").date });
+  for (const img of info.images) {
+    const raw = await zip.file(img.file_name).async("uint8array");
+    const hdr = raw.slice(0, 64), payload = raw.slice(64);
+    const h = await sha256hex(payload);
+    if (h !== STOCK_SHA256) throw new Error(`${img.file_name} 和官方 1.2.1 不一致`);
+    const np = patchPayload(payload);
+    const nh = fixHeader(hdr, np.length);
+    const all = new Uint8Array(64 + np.length); all.set(nh, 0); all.set(np, 64);
+    out.file(img.file_name, all, { date: zip.file(img.file_name).date });
+    fwlog(`${img.file_name}：${payload.length} → ${np.length} bytes，驗證通過`);
+  }
+  const blob = await out.generateAsync({ type: "blob", compression: "STORE" });
+  const name = file.name.replace(/\.kle3$/i, "") + "_klx.kle3";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  fwlog(`完成：${name}`);
+}
+
+/* =================================================================== wiring */
+document.querySelectorAll("#nav button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#nav button").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll("section.page").forEach((s) => s.classList.toggle("on", s.id === "p-" + b.dataset.p));
+}));
+const guard = (fn) => async () => { try { await fn(); } catch (e) { toast(e.message); } };
+$("#btnConnect").addEventListener("click", guard(connect));
+$("#btnAdd").addEventListener("click", () => { rules.push(newRule()); saveLocal(); renderRules(); });
+$("#presetSel").addEventListener("change", (e) => {
+  const add = presetRules(e.target.value); e.target.value = "";
+  if (!add.length) return;
+  if (rules.length + add.length > MAX_RULES) { toast(`加入後會超過 ${MAX_RULES} 條`); return; }
+  rules.push(...add); saveLocal(); renderRules(); toast(`已加入 ${add.length} 條規則`);
+});
+$("#btnRead").addEventListener("click", guard(async () => {
+  const key = (r) => { try { return hexs(ruleToBytes(r)); } catch (e) { return ""; } };
+  const names = new Map(rules.map((r) => [key(r), r.name]));
+  rules = await readDevice();
+  for (const r of rules) r.name = names.get(key(r)) || r.name;
+  saveLocal(); renderRules(); toast(`讀到 ${rules.length} 條規則`);
+}));
+$("#btnApply").addEventListener("click", guard(async () => { const cfg = buildConfig(); await upload(cfg); await hello(); toast("已套用（尚未存入 flash）"); }));
+$("#btnSave").addEventListener("click", guard(async () => { const cfg = buildConfig(); await upload(cfg); await saveFlash(); await hello(); toast("已儲存到鍵盤"); }));
+$("#btnHello").addEventListener("click", guard(hello));
+$("#btnBypass").addEventListener("click", guard(async () => { const b = await request(C.BYPASS, [bypass ? 0 : 1], R.BYPASS); bypass = !!b[0]; await hello(); }));
+$("#btnFactory").addEventListener("click", guard(async () => {
+  if (!confirm("清除鍵盤上的所有 KLX 規則並存入 flash？")) return;
+  const saved = rules; rules = []; const cfg = buildConfig(); rules = saved;
+  await upload(cfg); await saveFlash(); await hello(); toast("已清除，鍵盤回到原廠行為");
+}));
+$("#btnTest").addEventListener("click", guard(async () => {
+  const bytes = parseTpl($("#testBytes").value);
+  if (bytes.some((b) => b in PH_REV)) throw new Error("試送不能用代換字");
+  await testBytes(bytes, ($("#tUsb").checked ? PORT.USB : 0) | ($("#tDin").checked ? PORT.DIN : 0)); toast("已送出");
+}));
+$("#selOut").addEventListener("change", (e) => { outPort = midi && midi.outputs.get(e.target.value) || null; devInfo = null; setConn(); hello().catch(() => setConn()); });
+$("#selIn").addEventListener("change", (e) => { inPort = midi && midi.inputs.get(e.target.value) || null; });
+$("#btnClear").addEventListener("click", () => { logLines.length = 0; $("#log").textContent = ""; });
+$("#fwFile").addEventListener("change", (e) => { $("#btnBuild").disabled = !e.target.files.length; });
+$("#btnBuild").addEventListener("click", guard(async () => { try { await buildFirmware($("#fwFile").files[0]); } catch (e) { fwlog("錯誤：" + e.message); throw e; } }));
+$("#fwFacts").innerHTML = `<b>擴充程式大小</b><span>${b64ToBytes(KLX_BLOB_B64).length} bytes，位於 0x08036C00</span>
+  <b>規則存放位置</b><span>flash 0x0803C000（2 KB，原廠沒有使用）</span>
+  <b>官方 1.2.1 SHA-256</b><span class="mono" style="overflow-wrap:anywhere">${STOCK_SHA256}</span>`;
+renderRules(); renderDev(); setConn();
+</script>
+</body>
+</html>

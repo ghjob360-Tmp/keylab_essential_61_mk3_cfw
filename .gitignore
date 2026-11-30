@@ -1,0 +1,4 @@
+firmware/build/
+__pycache__/
+*.kle3
+*.zip
