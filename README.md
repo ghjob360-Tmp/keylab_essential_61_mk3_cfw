@@ -22,6 +22,12 @@
 | `firmware/test/` | Unicorn 模擬測試（37 項）和瀏覽器端對端測試（19 項） |
 | `docs/RE-NOTES.md` | 逆向筆記：每個位址是怎麼找到的 |
 
+## 線上版網頁
+
+存放庫啟用 GitHub Pages 後，網頁工具會自動發布到 `https://ghjob360-tmp.github.io/keylab_essential_61_mk3_cfw/`。`webapp/index.html` 每次推送到 `main` 都會自動更新（見 `.github/workflows/pages.yml`）。
+
+第一次要手動開啟：到 Settings → Pages，把 Source 設成「GitHub Actions」。
+
 ## 使用方式
 
 ### 1. 產生韌體
